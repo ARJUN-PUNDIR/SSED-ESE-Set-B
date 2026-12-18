@@ -119,6 +119,21 @@ curl -sS -X POST http://127.0.0.1:8081/api/orders \
 
 ![Campus Eats Angular UI](screenshots/02-frontend-ui-order.png)
 
+#### Persistent Storage Verification Across MySQL Pod Replacement
+
+```bash
+kubectl rollout restart deployment/mysql -n food-ordering
+kubectl rollout status deployment/mysql -n food-ordering
+```
+
+* **Original MySQL Pod:** `mysql-5dbdf7f645-rfgng` → **Replacement Pod:** `mysql-689d66fcfb-wtqhb`
+* **Bound PersistentVolume in Both Checks:** `pvc-e138e4ec-f745-40e7-8a96-52ebc600e66c` (`1Gi`, `standard`, `ReadWriteOnce`)
+* **Result:** All previously placed orders (`FOOD-1797586477221`, `FOOD-1797586474397`, `FOOD-1797582364605`, etc.) remained intact in MySQL and returned via `/api/orders` after the Pod replacement.
+
+**Screenshot 2B — MySQL PVC Order Persistence Before & After `rollout restart`:**
+
+![MySQL PVC Persistence Proof](screenshots/15-mysql-pvc-persistence.png)
+
 ---
 
 ## Q2. Performance Monitoring, Dashboarding & Alerting (50 Marks)
