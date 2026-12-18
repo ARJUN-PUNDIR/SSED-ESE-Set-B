@@ -56,6 +56,12 @@ The **Online Food Ordering System (Campus Eats)** consists of an Angular 18 fron
    ```
    *(A local [docker-compose.yml](docker-compose.yml) is also provided for single-host testing.)*
 
+**Docker Hub Registry Evidence (`arjunpundir/food-ordering-backend:1.0.0` & `arjunpundir/food-ordering-frontend:1.0.0`):**
+
+![Docker Hub Backend Repository](screenshots/09-dockerhub-backend.png)
+
+![Docker Hub Frontend Repository](screenshots/09b-dockerhub-frontend.png)
+
 ---
 
 ### Part B — Kubernetes Deployment (`food-ordering` Namespace)
@@ -101,7 +107,11 @@ curl -sS -X POST http://127.0.0.1:8081/api/orders \
 # {"orderId":"FOOD-1797582043378","items":[{"id":1,"name":"Margherita Pizza","price":249}],"message":"Demo order received"}
 ```
 
-**Screenshot 1 — Kubernetes Resources, PVC, Ingress, Health, API & `/actuator/prometheus` Verification:**
+**Screenshot 1A — Live macOS Terminal Verification (`kubectl get all,pvc,ingress -n food-ordering` & `kubectl get pods,svc -n monitoring`):**
+
+![macOS Terminal Kubernetes Verification](screenshots/01a-terminal-k8s-resources.jpg)
+
+**Screenshot 1B — Kubernetes Resources, PVC, Ingress, Health, API & `/actuator/prometheus` Summary:**
 
 ![Kubernetes and API Verification](screenshots/01-k8s-deployment-verification.png)
 
@@ -122,7 +132,11 @@ The monitoring stack is declaratively defined in [`monitoring/`](monitoring/) an
 * [monitoring/02-prometheus.yaml](monitoring/02-prometheus.yaml) — Prometheus `v2.54.1` Deployment + RBAC + Service (`9090:30090`)
 * [monitoring/03-grafana.yaml](monitoring/03-grafana.yaml) — Grafana `11.2.2` Deployment with provisioned `Prometheus` datasource (`uid: prometheus-ds`) + Service (`3000:30300`)
 
-**Screenshot 3 — Prometheus Targets (`food-ordering-spring` 2/2 UP, `kube-state-metrics` 1/1 UP, `prometheus` 1/1 UP):**
+**Screenshot 3A — Spring Boot Actuator Prometheus Endpoint (`/actuator/prometheus`):**
+
+![Spring Boot Actuator Prometheus](screenshots/11-backend-actuator-prometheus.png)
+
+**Screenshot 3B — Prometheus Targets (`food-ordering-spring` 2/2 UP, `kube-state-metrics` 1/1 UP, `prometheus` 1/1 UP):**
 
 ![Prometheus Targets UP](screenshots/03-prometheus-targets.png)
 
@@ -157,6 +171,14 @@ The monitoring stack is declaratively defined in [`monitoring/`](monitoring/) an
 
    ![PromQL Query 3 5xx Rate](screenshots/06-promql-query3-5xx-rate.png)
 
+4. **Cluster Readiness Check — Backend Pod Readiness via `kube-state-metrics`:**
+   ```promql
+   sum(kube_pod_status_ready{namespace="food-ordering", pod=~"backend-.*", condition="true"})
+   ```
+   * **Explanation:** Confirms both replicas of the `backend` Deployment (`2`) are in the `Ready=true` state.
+
+   ![PromQL Pod Readiness](screenshots/12-promql-kube-pod-readiness.png)
+
 ---
 
 ### Part B — Grafana Dashboard (`Food Ordering Application Performance`)
@@ -168,6 +190,10 @@ The dashboard includes all 4 required panels backed by the Prometheus datasource
 2. **95th Percentile HTTP Response Latency** (`timeseries`, unit `s`, red threshold line at `1s`) — `histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m])))`
 3. **HTTP 5xx Response Rate** (`timeseries`) — `sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m])) or vector(0)`
 4. **Backend Pod Availability / Readiness** (`stat`) — `sum(kube_pod_status_ready{namespace="food-ordering", pod=~"backend-.*", condition="true"})` (live value: **`2`**)
+
+**Grafana Prometheus Datasource Configuration (`http://prometheus.monitoring.svc.cluster.local:9090`):**
+
+![Grafana Prometheus Datasource](screenshots/13-grafana-datasource.png)
 
 **Screenshot 7 — Grafana Dashboard (`Food Ordering Application Performance`):**
 
@@ -190,9 +216,19 @@ Exported alert rule JSON: [grafana/alert-rule.json](grafana/alert-rule.json)
 * **Avoiding False Alerts on Zero/Low Traffic:** Requiring `$B > 0.05` (`> 0.05 req/s`, i.e. at least ~15 requests over 5 minutes) alongside `noDataState: OK` ensures that empty/idle periods (where `histogram_quantile` evaluates to `NaN` or reflects a single cold-start request) cannot trigger false alerts.
 * **Controlled Test Verification:** Sending sustained requests with `/api/menu?delayMs=1800` drove `p95` (`$A`) to **`1.98278s`** at **`1.75323 req/s`** (`$B`), transitioning the alert rule cleanly from `Normal` → `Pending` → **`Firing`** after 2 minutes.
 
-**Screenshot 8 — Grafana Alert Rule (`High Backend P95 Latency (>1s for 2m)`) in `Firing` State:**
+**Screenshot 8A — Grafana Alert Rule (`High Backend P95 Latency (>1s for 2m)`) in `Firing` State:**
 
 ![Grafana Alert Rule Firing](screenshots/08-grafana-alert-firing.png)
+
+**Screenshot 8B — Grafana Alert State History (`Pending -> Alerting/Firing -> Normal` Recovery):**
+
+![Grafana Alert State History](screenshots/14-grafana-alert-history.png)
+
+---
+
+### GitHub Pull Request Submission Proof
+
+![GitHub Pull Request #8](screenshots/10-github-pr8.png)
 
 ---
 
