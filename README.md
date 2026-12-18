@@ -10,6 +10,7 @@
 | **GitHub Profile** | https://github.com/ARJUN-PUNDIR |
 | **Forked Repository** | https://github.com/ARJUN-PUNDIR/SSED-ESE-Set-B |
 | **Upstream Repository** | https://github.com/atindeRR/SSED-ESE-Set-B |
+| **Pull Request URL** | https://github.com/atindeRR/SSED-ESE-Set-B/pull/8 |
 | **Original Question Paper** | [docs/QUESTION_PAPER.md](docs/QUESTION_PAPER.md) |
 
 ---
